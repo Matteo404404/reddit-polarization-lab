@@ -36,8 +36,9 @@ def _init_opinions(
     """Initialise ideology score b_i in [-1, 1] for each political node."""
     rng = np.random.default_rng(seed)
     opinions = {}
-    for node, data in G.nodes(data=True):
-        label = data.get("ideology_label")
+    # sorted: subgraph node order follows set iteration, which varies with PYTHONHASHSEED
+    for node in sorted(G.nodes()):
+        label = G.nodes[node].get("ideology_label")
         if label == "left":
             b = rng.normal(left_mean, std)
         elif label == "right":
@@ -89,7 +90,7 @@ def run_opinion_dynamics(
     """
     rng = random.Random(seed)
     opinions = _init_opinions(G, seed=seed)
-    nodes    = list(G.nodes())
+    nodes    = sorted(G.nodes())
 
     records = []
 
@@ -109,7 +110,7 @@ def run_opinion_dynamics(
 
         for node in nodes:
             # Get outgoing + incoming neighbours
-            nbrs = list(G.predecessors(node)) + list(G.successors(node))
+            nbrs = sorted(G.predecessors(node)) + sorted(G.successors(node))
             if not nbrs:
                 continue
 

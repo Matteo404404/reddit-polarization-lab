@@ -2,7 +2,7 @@
 scripts/opinion_dynamics.py
 Run and compare base vs diversity opinion dynamics scenarios.
 """
-import sys, logging
+import argparse, sys, logging
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
@@ -13,6 +13,10 @@ from reddit_polarization.graphs.build_graphs import RedditGraphBundle
 from reddit_polarization.experiments.feed_sim import run_opinion_dynamics
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
+ap = argparse.ArgumentParser()
+ap.add_argument("--seed", type=int, default=42)
+SEED = ap.parse_args().seed
+
 OUT_FIG = Path("results/figures")
 OUT_LOG = Path("results/logs")
 OUT_FIG.mkdir(parents=True, exist_ok=True)
@@ -32,14 +36,14 @@ print("Running base scenario…")
 df_base = run_opinion_dynamics(
     H, scenario="base",
     n_steps=200, k_neighbors=5, epsilon=0.5, mu=0.3,
-    record_every=5, seed=42,
+    record_every=5, seed=SEED,
 )
 
 print("Running diversity scenario…")
 df_div = run_opinion_dynamics(
     H, scenario="diversity",
     n_steps=200, k_neighbors=5, epsilon=0.5, mu=0.3,
-    diversity_boost=3.0, record_every=5, seed=42,
+    diversity_boost=3.0, record_every=5, seed=SEED,
 )
 
 results = pd.concat([df_base, df_div], ignore_index=True)

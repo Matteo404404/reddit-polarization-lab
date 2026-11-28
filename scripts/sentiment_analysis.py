@@ -107,7 +107,7 @@ data_plot = [
 ]
 bp = ax1.boxplot(
     data_plot,
-    labels=["Within-group\n(left→left, right→right)", "Cross-group\n(left→right, right→left)"],
+    tick_labels=["Within-group\n(left→left, right→right)", "Cross-group\n(left→right, right→left)"],
     patch_artist=True,
     medianprops=dict(color="white", linewidth=2),
     whiskerprops=dict(linewidth=1.2),

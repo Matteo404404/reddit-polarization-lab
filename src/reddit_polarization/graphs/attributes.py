@@ -31,12 +31,13 @@ def add_betweenness(
     *,
     k: int = 500,
     normalized: bool = True,
+    seed: int | None = 42,
 ) -> nx.DiGraph:
     """
     Approximated betweenness centrality (k-sample).
     k=500 is fast even on large graphs; increase for more precision.
     """
-    bc = nx.betweenness_centrality(G, k=k, normalized=normalized, weight="weight")
+    bc = nx.betweenness_centrality(G, k=k, normalized=normalized, weight="weight", seed=seed)
     nx.set_node_attributes(G, bc, "betweenness")
     logger.info("Betweenness centrality computed (k=%d)", k)
     return G

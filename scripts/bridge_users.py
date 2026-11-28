@@ -62,10 +62,13 @@ df["bridge_score"] = (
     df["cross_group_share"] / 1.0                     * 0.4
 )
 df = df.sort_values("bridge_score", ascending=False)
+# Neutral ids by bridge-score rank: figures and printed tables never show usernames
+df.insert(0, "user_id", [f"user {i}" for i in range(1, len(df) + 1)])
+user_id = dict(zip(df["author"], df["user_id"]))
 
 df.to_csv(OUT_LOG / "bridge_users.csv", index=False)
 print(f"\nTop 20 bridge users:")
-print(df[["author","ideology_label","bridge_score",
+print(df[["user_id","ideology_label","bridge_score",
           "betweenness","cross_group_share","total_degree"]].head(20).to_string())
 
 # ── Plot 1: Scatter betweenness vs cross-group share ─────────────────────────
@@ -85,7 +88,7 @@ for label in ["left", "right"]:
 top10 = df.head(10)
 for _, row in top10.iterrows():
     ax.annotate(
-        row["author"],
+        row["user_id"],
         xy=(row["cross_group_share"], row["betweenness"]),
         xytext=(6, 3), textcoords="offset points",
         fontsize=7, color="#333333",
@@ -134,7 +137,7 @@ bridge_names = set(df.head(TOP_N_BRIDGE)["author"])
 
 # Sample subgraph: top 800 nodes by degree + all bridge users
 top_by_deg = sorted(H.nodes(), key=lambda n: H.degree(n), reverse=True)[:800]
-sample_nodes = list(set(top_by_deg) | bridge_names)
+sample_nodes = sorted(set(top_by_deg) | bridge_names)
 S = H.subgraph(sample_nodes).copy()
 
 node_colors = [COLORS.get(S.nodes[n].get("ideology_label","unknown"), COLORS["unknown"])
@@ -152,7 +155,7 @@ nx.draw_networkx_nodes(S, pos, ax=ax3, node_color=node_colors,
                        edgecolors="#222222")
 
 # Label only bridge users
-bridge_in_sample = {n: n for n in S.nodes() if n in bridge_names}
+bridge_in_sample = {n: user_id[n] for n in S.nodes() if n in bridge_names}
 nx.draw_networkx_labels(S, pos, labels=bridge_in_sample, ax=ax3,
                         font_size=6.5, font_color="#111111")
 

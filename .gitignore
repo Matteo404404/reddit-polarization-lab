@@ -1,3 +1,12 @@
-*data/
-*logs/
+/data/
+results/graphs/
+# per-user tables contain Reddit usernames; keep only aggregate tables
+results/logs/*
+!results/logs/rewiring_results.csv
+!results/logs/opinion_dynamics.csv
+!results/logs/community_stats.csv
 __pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/

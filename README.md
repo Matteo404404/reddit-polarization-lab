@@ -13,9 +13,9 @@ The graph is built from the top 3,000,000 user pairs by interaction count, which
 | Louvain modularity | 0.736 |
 | Modularity of the left/right split | 0.386 |
 
-- Communities (`results/logs/community_stats.csv`): Louvain finds 7,565 communities with mean ideological purity 0.993. Most of them (7,471) have one or two members, which makes them pure by construction. Weighted by size, purity is 0.925. The 24 communities with at least 10 members have mean purity 0.81.
+- Communities (`results/logs/community_stats.csv`): Louvain finds 7,565 communities with mean ideological purity 0.993. Most of them (7,471) have one or two members, which makes them pure by construction. Weighted by size, purity is 0.925. The 24 communities with at least 10 members have mean purity 0.81, and 6 of them exceed 90%.
 - Sentiment (`scripts/sentiment_analysis.py`): mean sentiment per interaction is +0.016 within groups and -0.027 across groups (Mann-Whitney p < 0.001). The spread is about 0.3, so the gap is small.
-- Rewiring (`results/logs/rewiring_results.csv`): adding cross-group edges for 10% of users lowers the echo index by 9.1%. Removing 10% of the existing cross-group edges raises it by 1.2%. The two fractions count different things: the first adds 2,131 edges, the second removes 253. Per edge added or removed, the effect on the echo index is about the same (3.8 and 4.2 × 10⁻⁵).
+- Rewiring (`results/logs/rewiring_results.csv`): adding new cross-group edges equal to 10% of all edges (2,131 edges) lowers the echo index by 9.1%. Removing 10% of the existing 2,533 cross-group edges (253 edges) raises it by 1.2%. Per edge the effect is similar: 2.8 to 4.1 × 10⁻⁵ per added edge and 4.2 to 4.5 × 10⁻⁵ per removed edge across all fractions tested. So de-polarizing the graph takes no more structural effort than polarizing it; there are simply far fewer cross-group edges to remove.
 - Opinion dynamics (`results/logs/opinion_dynamics.csv`): with seed 42, boosting cross-group neighbours 3× in the feed lowers the final group distance from 1.396 to 1.390. Over seeds 0 to 3 and 42 the difference ranges from -0.006 to +0.006, so the simulation shows no consistent effect of the feed change.
 
 `REPORT.md` has the longer write-up.
@@ -60,10 +60,10 @@ python scripts/preprocess_3csv.py --raw data/raw/ --out data/processed/ --labels
 python scripts/compute_metrics.py        # prints the metrics table above
 python scripts/make_figures.py           # metrics summary, edge breakdown, network sample, degree distribution
 python scripts/community_analysis.py     # Louvain communities and purity
-python scripts/bridge_users.py           # users with high betweenness and cross-group exposure
+python scripts/bridge_users.py           # users with high betweenness and cross-group exposure (shown as "user 1", "user 2", ...)
 python scripts/sentiment_analysis.py     # within- vs cross-group sentiment
 python scripts/rewiring_experiment.py    # diversify / homophilize counterfactuals
-python scripts/opinion_dynamics.py       # bounded-confidence simulation
+python scripts/opinion_dynamics.py       # bounded-confidence simulation; --seed N for other seeds
 ```
 
 Figures go to `results/figures/` and tables to `results/logs/`. Only the aggregate tables are tracked. The per-user tables (`bridge_users.csv`, `community_membership.csv`, `edge_sentiment.csv`) contain Reddit usernames and are ignored. Louvain is not seeded in `community_analysis.py`, so community counts vary slightly between runs.

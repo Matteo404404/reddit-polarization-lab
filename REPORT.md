@@ -10,7 +10,7 @@
 
 ## Abstract
 
-This report documents the design, implementation, and empirical findings of a structural network analysis of political polarization on Reddit. Using a large-scale open Reddit dump (12.67M submissions, 85.91M user relations, 6.56M unique users), we construct a directed user–user interaction graph, assign ideology labels via subreddit mapping, and compute structural polarization metrics including assortativity, modularity, echo index, and cross-cutting ties. Results confirm strong echo-chamber structure: assortativity \(r = 0.759\), echo index \(= 0.881\), and Louvain modularity \(= 0.736\), with 98.3% of detected communities exceeding 90% ideological purity. Counterfactual rewiring experiments reveal a striking asymmetry: de-polarization through diversity interventions requires 3.6× more structural perturbation than equivalent homophilization. Opinion dynamics simulations on the real graph confirm that diversity feed boosts produce small but consistent reductions in group distance and opinion variance. Taken together, these findings position Reddit as a structurally polarized environment comparable to — and in several metrics exceeding — previously reported values for Twitter and Facebook political networks.
+This report documents the design, implementation, and empirical findings of a structural network analysis of political polarization on Reddit. Using a large-scale open Reddit dump (12.67M submissions, 85.91M user relations, 6.56M unique users), we construct a directed user–user interaction graph, assign ideology labels via subreddit mapping, and compute structural polarization metrics including assortativity, modularity, echo index, and cross-cutting ties. Results confirm strong echo-chamber structure: assortativity \(r = 0.759\), echo index \(= 0.881\), and Louvain modularity \(= 0.736\); weighted by size, Louvain communities are 92.5% ideologically pure. In counterfactual rewiring, each added or removed cross-group edge shifts the echo index by a similar amount (2.8–4.5 × 10⁻⁵), so the experiments show no meaningful asymmetry between de-polarizing and polarizing interventions. In bounded-confidence opinion dynamics on the real graph, boosting cross-group neighbours in the feed has no consistent effect: across five seeds the change in final group distance ranges from −0.006 to +0.006. Taken together, these findings position Reddit as a structurally polarized environment comparable to — and in several metrics exceeding — previously reported values for Twitter and Facebook political networks.
 
 ---
 
@@ -205,10 +205,11 @@ The left bloc accounts for a larger share of within-group interaction volume, re
 
 ![Community Purity and Composition](results/figures/nb03_communities.png)
 
-The Louvain algorithm detects **7,565 communities**, of which:
+The Louvain algorithm detects **7,565 communities** (`results/logs/community_stats.csv`):
 
-- **7,435 (98.3%)** exceed 90% ideological purity
-- Mean community purity: **0.993**
+- 7,435 (98.3%) exceed 90% ideological purity, but 7,471 of the 7,565 have only one or two members and are pure by construction
+- Mean community purity: 0.993 unweighted, **0.925** weighted by community size
+- Of the 24 communities with at least 10 members, 6 exceed 90% purity; their mean purity is **0.81**
 - Largest community: **1,284 nodes** (right-dominant, C4, purity 0.966)
 
 The top 10 communities by size:
@@ -228,23 +229,23 @@ The top 10 communities by size:
 
 Communities C63, C142, and C17 are structurally the most ideologically mixed (purity 0.58–0.60) and represent candidate targets for platform diversity interventions — they contain the highest proportion of cross-group ties and could function as bridging communities. A study of Reddit using semantic network analysis found similar "bridge communities" around contentious events, where shared discursive context temporarily bridges partisan groups.
 
-The mean community purity of 0.993 means the average Louvain community is almost entirely composed of a single ideology. This level of segregation is consistent with findings on Reddit's political environment that characterize it as a polarized platform marked by the presence of echo chambers.
+The unweighted mean purity of 0.993 is driven by the thousands of one- and two-member communities. The size-weighted purity of 0.925 and the mixed large communities in the table above (C0, C63, C142, C17) give a more accurate picture: the large communities are mostly, but not entirely, single-ideology. This level of segregation is consistent with findings on Reddit's political environment that characterize it as a polarized platform marked by the presence of echo chambers.
 
 ### 5.4 Bridge Users
 
 ![Bridge Users Scatterplot](results/figures/nb03_bridge_scatter.png)
 
-Bridge users are defined by a composite bridge score that combines betweenness centrality and cross-group neighbor share. The top structural intermediaries:
+Bridge users are defined by a composite bridge score that combines betweenness centrality (approximated from 300 sampled source nodes, seed 42) and cross-group neighbor share. Users are identified by their bridge-score rank, as in the figures; usernames are not published. The top structural intermediaries:
 
 | User | Ideology | Betweenness | Cross-group Share | Degree |
 |---|---|---|---|---|
-| watershed2018 | Right | 0.02264 | 0.025 | 321 |
-| VegaThePunisher | Left | 0.00763 | 0.697 | 178 |
-| Folk_n_Stuff | Left | 0.00107 | 1.000 | 4 |
+| user 1 | Right | 0.01924 | 0.025 | 321 |
+| user 2 | Left | 0.00757 | 0.697 | 178 |
+| user 3 | Right | 0.00106 | 1.000 | 6 |
 
-`watershed2018` is the dominant structural hub: betweenness centrality an order of magnitude above all other users, indicating that a large fraction of shortest paths in the political subgraph pass through this node. However, its cross-group neighbor share is only 2.5% — it is a high-traffic within-group hub, not an ideological bridge.
+User 1 has the highest betweenness centrality (0.019; the next highest user has 0.012), so many shortest paths in the political subgraph pass through this node. However, its cross-group neighbor share is only 2.5% — it is a high-traffic within-group hub, not an ideological bridge.
 
-`VegaThePunisher` presents a fundamentally different profile: moderate betweenness but 69.7% cross-group exposure. This user genuinely straddles ideological communities, making them a more policy-relevant bridge. Structural bridge users of this type — high betweenness combined with high cross-group exposure — are extremely rare in the dataset. Most users with 100% cross-group share have very low degree (3–13), suggesting they are marginal nodes whose cross-group positioning reflects limited engagement rather than genuine bridging function.
+User 2 has a different profile: moderate betweenness but 69.7% cross-group exposure. This user genuinely straddles ideological communities, making them a more policy-relevant bridge. Structural bridge users of this type — high betweenness combined with high cross-group exposure — are extremely rare in the dataset. Most users with 100% cross-group share have very low degree (2–13 among the top 20), suggesting they are marginal nodes whose cross-group positioning reflects limited engagement rather than genuine bridging function.
 
 The scatterplot confirms the expected negative correlation between betweenness centrality and cross-group neighbor share: the most central users are overwhelmingly within-group hubs, while the few genuinely cross-cutting users have low structural centrality. This structural arrangement makes organic depolarization through user behavior extremely difficult to achieve.
 
@@ -268,8 +269,8 @@ Cross-group interactions carry slightly more negative sentiment than within-grou
 
 Starting from the political subgraph snapshot, two counterfactual treatments are applied at varying intervention fractions \(f \in \{0.01, 0.05, 0.10, 0.20, 0.35, 0.50, 0.70\}\):
 
-- **Diversify:** For a fraction \(f\) of users, add edges to opposite-ideology users selected by degree-similarity heuristic. Models a platform intervention that recommends cross-cutting content.
-- **Homophilize:** Remove a fraction \(f\) of existing cross-group edges. Models a platform intervention (or algorithmic drift) that reinforces ideological enclosure.
+- **Diversify:** Add new edges from randomly chosen left users to randomly chosen right users, with the median edge weight; the number added is a fraction \(f\) of all existing edges (21,310). Models a platform intervention that recommends cross-cutting content.
+- **Homophilize:** Remove a fraction \(f\) of the existing 2,533 cross-group edges. Models a platform intervention (or algorithmic drift) that reinforces ideological enclosure.
 
 After each treatment, assortativity, cross-cutting fraction, echo index, and partition modularity are recomputed.
 
@@ -289,21 +290,20 @@ After each treatment, assortativity, cross-cutting fraction, echo index, and par
 | Homophilize | 50% | +14.8% | +6.3% |
 | Homophilize | 70% | +21.3% | +9.1% |
 
-### 6.3 The Asymmetry Finding
+### 6.3 Comparing the Two Treatments
 
-![Asymmetry Plot](results/figures/nb04_asymmetry.png)
+![Echo index by treatment fraction](results/figures/nb04_asymmetry.png)
 
-**This is the central policy-relevant finding of the rewiring analysis.** Diversification at 50% produces a −33.3% reduction in the echo index, while homophilization at 70% produces only a +9.1% increase — despite the homophilization fraction being 40 percentage points larger.
+Diversification at 50% lowers the echo index by 33.3%, while homophilization at 70% raises it by 9.1%. The two fractions have different bases, though: diversify \(f = 0.5\) adds 10,655 edges, homophilize \(f = 0.7\) removes 1,773. Per edge changed, the effects are similar (`results/logs/rewiring_results.csv`):
 
-Formally: **1 unit of homophilization produces approximately 0.3× the structural effect of 1 unit of diversification.** Equivalently, reducing polarization by any given amount requires approximately **3.6× more intervention effort** than the equivalent increase in polarization.
+| Treatment | Fraction | Edges changed | Δ Echo Index | Δ per edge (× 10⁻⁵) |
+|---|---|---|---|---|
+| Diversify | 10% | +2,131 | −0.080 | −3.8 |
+| Diversify | 50% | +10,655 | −0.294 | −2.8 |
+| Homophilize | 10% | −253 | +0.011 | +4.2 |
+| Homophilize | 70% | −1,773 | +0.080 | +4.5 |
 
-This asymmetry has two structural explanations:
-
-1. **Baseline sparsity of cross-cutting ties:** With only 11.9% cross-group edges, homophilization quickly runs out of edges to remove at low fractions — the ceiling effect limits homophilization impact. Diversification, operating in a much larger null space of possible new cross-group ties, has more room to act.
-
-2. **Network topology:** Adding cross-group edges creates bridging paths between communities that were previously disconnected or only weakly connected. These bridges disproportionately reduce betweenness-based network metrics. Removing existing cross-group edges from an already sparse configuration has smaller marginal impact per edge.
-
-The practical implication is stark: **the structural architecture of polarized social networks makes them significantly easier to polarize further than to de-polarize.** Platform interventions aimed at reducing echo chambers face a systemic uphill battle that purely structural analysis can quantify.
+Removing a cross-group edge moves the echo index slightly more than adding one (4.2–4.5 versus 2.8–4.1 × 10⁻⁵ across all fractions): a removal shrinks the edge total as well as the cross-group count, and additions have diminishing returns as cross-group ties accumulate. The rewiring data therefore show no evidence that de-polarizing the network takes more structural effort than polarizing it. The large gap between the two curves comes from scale: cross-group edges are only 11.9% of the subgraph, so there are far fewer of them to remove than there is room to add.
 
 ---
 
@@ -311,24 +311,26 @@ The practical implication is stark: **the structural architecture of polarized s
 
 ### 7.1 Setup
 
-A bounded-confidence opinion dynamics simulation is run on the real \(G_{user}\) political subgraph for 200 steps. Each node \(i\) is initialized with an ideology score \(b_i \in \{-1, +1\}\) (left = −1, right = +1) and updated at each step by sampling \(k = 5\) neighbors within confidence bound \(\epsilon = 0.5\). Two scenarios are compared:
+A bounded-confidence opinion dynamics simulation is run on the real \(G_{user}\) political subgraph for 200 steps. Each node \(i\) is initialized with an ideology score \(b_i\) drawn from \(N(-0.7, 0.15)\) for left users and \(N(+0.7, 0.15)\) for right users, clipped to \([-1, 1]\), and updated at each step by sampling \(k = 5\) neighbors within confidence bound \(\epsilon = 0.5\). Two scenarios are compared:
 
 - **Base:** Neighbor sampling proportional to observed interaction weights
-- **Diversity:** Cross-group neighbor sampling probability boosted by factor 2
+- **Diversity:** Cross-group neighbor sampling probability boosted by factor 3
 
 Three metrics are tracked over time: group distance (right mean − left mean), opinion variance, and mean extremity \(|b_i|\).
 
 ### 7.2 Results
 
-![Opinion Dynamics 3-panel](results/figures/nb04_opinion_dynamics.png)
+![Opinion Dynamics 3-panel](results/figures/opinion_dynamics.png)
+
+Final values with seed 42 (`results/logs/opinion_dynamics.csv`):
 
 | Metric | Base (final) | Diversity (final) | Δ |
 |---|---|---|---|
-| Group distance | 1.3942 | 1.3934 | −0.0008 |
-| Opinion variance | 0.4987 | 0.4982 | −0.0005 |
-| Mean extremity | 0.6971 | 0.6967 | −0.0004 |
+| Group distance | 1.3958 | 1.3902 | −0.0056 |
+| Opinion variance | 0.5000 | 0.4962 | −0.0038 |
+| Mean extremity | 0.6978 | 0.6951 | −0.0028 |
 
-All three metrics decline faster and converge to slightly lower equilibria under the diversity feed scenario. The magnitude of the differences is small, which reflects a key finding: **the bounded-confidence model cannot overcome the structural segregation imposed by the real graph topology**. When the underlying network is strongly modular — as confirmed by \(Q_{Louvain} = 0.736\) — opinion updates are effectively trapped within communities. Agents rarely encounter neighbors within the confidence bound \(\epsilon\) across community boundaries, so cross-ideological influence is mechanically suppressed regardless of the sampling boost.
+Re-running both scenarios with seeds 0 to 3 (`python scripts/opinion_dynamics.py --seed N`) gives group-distance differences of +0.0020, −0.0023, +0.0043 and +0.0058. The sign is not stable, so the simulation shows no consistent effect of the diversity feed. In every run the metrics stay close to their starting values. When the underlying network is strongly modular — as confirmed by \(Q_{Louvain} = 0.736\) — opinion updates are effectively trapped within communities. Agents rarely encounter neighbors within the confidence bound \(\epsilon\) across community boundaries, so cross-ideological influence is mechanically suppressed regardless of the sampling boost.
 
 The convergence pattern is informative: rapid initial change in the first 50 steps followed by plateau. This is consistent with theoretical results on BCMs in networks, which show that in polarized and fragmented regimes (small confidence bound relative to initial opinion spread), steady-state opinion distributions stabilize into multiple clusters with negligible further dynamics. The real graph's community structure acts as a structural attractor that anchors the polarized equilibrium.
 
@@ -340,19 +342,17 @@ This finding reinforces the rewiring experiment conclusion from a complementary 
 
 ### 8.1 Empirical Characterization of Reddit Polarization
 
-The results collectively paint Reddit's political interaction space as a highly polarized environment. The assortativity of \(r = 0.759\), echo index of 0.881, and community purity of 0.993 are among the highest values reported in empirical studies of political social networks. This is notable because Reddit's architecture — anonymous, topic-organized, without explicit social graphs — was expected to attenuate polarization relative to platforms with explicit social networks like Twitter or Facebook. Instead, the results suggest that the subreddit system, by creating topically homogeneous spaces, may *amplify* political segregation at the user interaction level.
+The results collectively paint Reddit's political interaction space as a highly polarized environment. The assortativity of \(r = 0.759\), echo index of 0.881, and size-weighted community purity of 0.925 describe a strongly segregated interaction network. This is notable because Reddit's architecture — anonymous, topic-organized, without explicit social graphs — was expected to attenuate polarization relative to platforms with explicit social networks like Twitter or Facebook. Instead, the results suggest that the subreddit system, by creating topically homogeneous spaces, may *amplify* political segregation at the user interaction level.
 
 Research on ideological fragmentation of the social media ecosystem has positioned Reddit as a platform that "functions more like an echo platform than others" despite its mainstream status — a characterization this study's structural evidence supports. The combination of subreddit-based community formation and reply-based interaction networks creates conditions where within-community interaction is heavily incentivized and cross-community exposure is structurally rare.
 
-### 8.2 The Polarization Asymmetry as a Policy Insight
+### 8.2 Rewiring and Platform Interventions
 
-The 3.6× asymmetry ratio between the effort required to reduce versus increase polarization is the most policy-relevant finding of this study. It implies that even relatively small algorithmic biases toward homophilization — or failures to actively promote cross-cutting content — can produce measurable structural degradation in cross-group exposure. Conversely, substantial and sustained diversity interventions are required to produce meaningful de-polarization.
-
-This has direct implications for platform governance. If recommendation algorithms optimize for engagement — and homophilic content typically generates higher engagement within ideologically coherent audiences — they will naturally drift toward homophilization. Counteracting this drift requires explicit, active, and proportionally larger diversity interventions. The asymmetry ratio provides a rough quantitative benchmark for the scale of such interventions.
+Per edge changed, adding and removing cross-group ties shift the echo index by similar amounts, so the rewiring experiments do not show that the network is easier to polarize than to de-polarize. What they do show is scale. Cross-group edges are only 11.9% of the political subgraph: adding cross-group ties equal to 10% of all edges (2,131 edges) lowers the echo index by 9.1%, while removing 10% of the existing cross-group ties (253 edges) raises it by 1.2%. An intervention that adds cross-cutting exposure has far more room to act than drift that removes it, because few cross-group ties are left to remove.
 
 ### 8.3 Bridge Users and the Structural Bottleneck
 
-The bridge user analysis reveals that genuine cross-ideological mediators (high betweenness + high cross-group exposure) are vanishingly rare. The one user with both high betweenness and meaningful cross-group exposure (`VegaThePunisher`) represents an exceptional case rather than a structural pattern. Most high-betweenness users are within-group hubs; most users with high cross-group exposure are low-degree peripheral nodes.
+The bridge user analysis reveals that genuine cross-ideological mediators (high betweenness + high cross-group exposure) are vanishingly rare. The one user with both high betweenness and meaningful cross-group exposure (user 2) represents an exceptional case rather than a structural pattern. Most high-betweenness users are within-group hubs; most users with high cross-group exposure are low-degree peripheral nodes.
 
 This structural arrangement means that organic cross-cutting ties are both rare and structurally fragile: they are concentrated in low-degree nodes that could be removed from the network with minimal topological disruption to within-group connectivity. Any platform strategy relying on organic bridge users to reduce polarization is therefore unlikely to be effective at scale.
 
@@ -380,13 +380,13 @@ This structural arrangement means that organic cross-cutting ties are both rare 
 
 This study provides a rigorous structural characterization of political polarization on Reddit using a large-scale open dataset, observed interaction networks, and validated graph-theoretic metrics. Key findings:
 
-1. **Reddit's political interaction network is strongly polarized.** Assortativity \(r = 0.759\), echo index 0.881, and Louvain modularity 0.736 confirm severe echo-chamber structure, with 98.3% of Louvain communities exceeding 90% ideological purity.
+1. **Reddit's political interaction network is strongly polarized.** Assortativity \(r = 0.759\), echo index 0.881, and Louvain modularity 0.736 confirm severe echo-chamber structure. Weighted by size, Louvain communities are 92.5% ideologically pure.
 
 2. **Cross-cutting ties are rare and structurally peripheral.** Only 11.9% of edges bridge ideological groups. Genuine bridge users (high betweenness + high cross-group exposure) are exceptionally rare.
 
-3. **De-polarization is structurally harder than re-polarization.** Rewiring experiments demonstrate a 3.6× asymmetry: equal intervention effort produces far greater polarization increase than decrease. This quantifies the structural advantage of homophilization over diversification.
+3. **Rewiring shows no per-edge asymmetry.** Each added or removed cross-group edge moves the echo index by 2.8–4.5 × 10⁻⁵. Because cross-group ties are scarce, diversification has much more room to act than homophilization.
 
-4. **Opinion dynamics are trapped by network topology.** Bounded-confidence simulations on the real graph show that even aggressive diversity feed boosts produce only small changes in group distance and variance, because the modular graph structure isolates agents from cross-cutting opinion influence.
+4. **Opinion dynamics are trapped by network topology.** Bounded-confidence simulations on the real graph show no consistent effect of a 3× cross-group feed boost: across five seeds the change in final group distance ranges from −0.006 to +0.006. The modular graph structure keeps agents away from cross-cutting opinion influence.
 
 5. **Structural interventions dominate behavioral ones.** Edge rewiring produces larger polarization changes than feed sampling adjustments, suggesting that platform interventions targeting network structure (recommendation architecture, cross-community bridging) are more effective than content ordering alone.
 
@@ -426,7 +426,7 @@ These findings contribute to the growing empirical literature on social media po
 
 - **Huszár, F. et al. (2022).** Politically biased content moderation drives echo chamber formation on Reddit. SSRN:4990476. — *Mechanism for echo chamber formation via biased moderation; contextualizes cross-group sentiment finding.*
 
-- **Thurner, S. et al. (2025).** "Why More Social Interactions Lead to More Polarization in Societies." — *Homophily + social balance model; theoretical grounding for the polarization asymmetry finding.*
+- **Thurner, S. et al. (2025).** "Why More Social Interactions Lead to More Polarization in Societies." — *Homophily + social balance model.*
 
 - **Barbera, P. (2020).** "Social Media, Echo Chambers, and Political Polarization." — *Survey of empirical evidence on echo chambers across platforms; comparative framework.*
 

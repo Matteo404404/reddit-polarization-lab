@@ -14,7 +14,9 @@ The graph is built from the top 3,000,000 user pairs by interaction count, which
 | Ideology assortativity | 0.759 |
 | Cross-group share of edges | 0.119 (echo index 0.881) |
 | Louvain modularity | 0.736 |
-| Modularity of the left/right split | 0.386 |
+| Modularity of the left/right split | 0.387 |
+
+The left/right modularity is computed on the undirected, weighted political subgraph (`modularity_partition` in `analysis/metrics.py`, 0.3866 in `notebooks/03_polarization_metrics.ipynb`). The rewiring experiment uses its own directed version, so its baseline row in `results/logs/rewiring_results.csv` reads 0.361; only the changes across that table compare.
 
 - Communities (`results/logs/community_stats.csv`): Louvain finds 7,565 communities with mean ideological purity 0.993. Most of them (7,471) have one or two members, which makes them pure by construction. Weighted by size, purity is 0.925. The 24 communities with at least 10 members have mean purity 0.81, and 6 of them exceed 90%.
 - Sentiment (`scripts/sentiment_analysis.py`): mean sentiment per interaction is +0.016 within groups and -0.027 across groups (Mann-Whitney p < 0.001). The spread is about 0.3, so the gap is small.

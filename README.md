@@ -2,6 +2,9 @@
 
 Structural measures of political polarization on a Reddit user interaction graph. Users are labelled left or right from the subreddits they post in. The code then measures how much the two groups interact, runs counterfactual edge-rewiring experiments and simulates bounded-confidence opinion dynamics on the graph.
 
+![Pipeline from Reddit dump to ideology labels, political subgraph, metrics, rewiring and opinion dynamics, with the reported results](docs/diagram.png)
+*How it works, as of 17 Dec 2026. Source: [docs/diagram.html](docs/diagram.html).*
+
 ## Results
 
 The graph is built from the top 3,000,000 user pairs by interaction count, which gives 1,150,632 users. The political subgraph has 14,172 users (7,011 left, 7,161 right) and 21,310 edges. All numbers below are for that subgraph and come from `scripts/compute_metrics.py` or the tables in `results/logs/`.
